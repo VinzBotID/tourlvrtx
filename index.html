@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Upload Gambar & MP3 To URL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #EAE8E3; --text: #1A1A1A; --border: #1A1A1A; --surface: #F4F2ED;
+    --btn-primary: #1A1A1A; --btn-primary-text: #EAE8E3; --shadow: 4px 4px 0px #1A1A1A; --shadow-active: 0px 0px 0px #1A1A1A;
+    --font-main: 'Space Grotesk', sans-serif; --font-mono: 'Space Mono', monospace;
+  }
+  [data-theme="dark"] {
+    --bg: #121212; --text: #EAE8E3; --border: #EAE8E3; --surface: #1E1E1E;
+    --btn-primary: #EAE8E3; --btn-primary-text: #121212; --shadow: 4px 4px 0px #EAE8E3; --shadow-active: 0px 0px 0px #EAE8E3;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    background-color: var(--bg); color: var(--text); font-family: var(--font-main);
+    transition: background-color 0.3s, color 0.3s; min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden;
+  }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 2px solid var(--border); position: sticky; top: 0; background-color: var(--bg); z-index: 100; }
+  .logo-area { display: flex; align-items: center; gap: 12px; }
+  .logo-icon { width: 40px; height: 40px; background-color: var(--text); color: var(--bg); display: flex; justify-content: center; align-items: center; border-radius: 8px; }
+  .logo-text { font-size: 1.25rem; font-weight: 700; }
+  .header-actions { display: flex; gap: 16px; align-items: center; }
+  .icon-btn { background: none; border: none; color: var(--text); cursor: pointer; padding: 4px; }
+  .icon-btn svg { width: 24px; height: 24px; stroke: var(--text); stroke-width: 2; fill: none; transition: transform 0.1s; }
+  .icon-btn:active svg { transform: scale(0.9); }
+
+  /* SIDEBAR */
+  .sidebar { position: fixed; top: 0; right: -320px; width: 300px; height: 100vh; background-color: var(--surface); border-left: 2px solid var(--border); z-index: 200; transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .sidebar.open { right: 0; }
+  .sidebar-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 16px; margin-bottom: 8px; }
+  .sidebar-title { font-weight: 700; font-family: var(--font-mono); text-transform: uppercase; }
+  .sidebar-link { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); font-weight: 600; padding: 16px; border: 2px solid var(--border); border-radius: 12px; background-color: var(--bg); box-shadow: var(--shadow); transition: all 0.1s ease; }
+  .sidebar-link:active { transform: translate(4px, 4px); box-shadow: var(--shadow-active); }
+  .sidebar-link svg { width: 20px; height: 20px; fill: currentColor; }
+  .overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 150; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  .overlay.active { opacity: 1; pointer-events: auto; }
+
+  /* MAIN */
+  main { padding: 24px; max-width: 480px; margin: 0 auto; width: 100%; flex: 1; display: flex; flex-direction: column; gap: 24px; }
+  .stagger-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 8px; line-height: 1.2; }
+  .stagger-word { display: inline-block; opacity: 0; transform: translateY(10px); animation: fadeUp 0.4s forwards; }
+  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+  .form-group { display: flex; flex-direction: column; gap: 12px; }
+  .label-row { display: flex; align-items: baseline; gap: 8px; }
+  label { font-size: 1rem; font-weight: 700; color: var(--text); }
+  .label-hint { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text); opacity: 0.6; letter-spacing: 1px; text-transform: uppercase; }
+
+  .upload-box { position: relative; width: 100%; height: 160px; border: 2px dashed var(--border); border-radius: 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; background-color: var(--surface); transition: all 0.2s; padding: 16px; text-align: center; }
+  .upload-box:active { transform: scale(0.98); }
+  .upload-box.has-file { border-style: solid; background-color: var(--bg); }
+  .upload-box svg { width: 36px; height: 36px; stroke: var(--text); stroke-width: 2; fill: none; margin-bottom: 12px; }
+  .upload-box span { font-size: 0.9rem; font-weight: 600; }
+  .file-info { display: none; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+  .file-info .name { font-weight: 700; font-size: 0.95rem; word-break: break-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .file-info .size { font-family: var(--font-mono); font-size: 0.75rem; opacity: 0.7; }
+
+  .result-box { display: none; flex-direction: column; gap: 12px; border: 2px solid var(--border); border-radius: 12px; padding: 16px; background-color: var(--surface); box-shadow: var(--shadow); margin-top: 12px; }
+  .result-box.show { display: flex; }
+  .result-input-group { display: flex; gap: 8px; }
+  .result-input-group input { flex: 1; padding: 12px; border: 2px solid var(--border); border-radius: 8px; background-color: var(--bg); color: var(--text); font-family: var(--font-mono); font-size: 0.8rem; outline: none; }
+  .btn-copy { padding: 0 16px; border: 2px solid var(--border); border-radius: 8px; background-color: var(--btn-primary); color: var(--btn-primary-text); font-weight: 700; cursor: pointer; transition: 0.1s; display: flex; align-items: center; justify-content: center; }
+  .btn-copy:active { transform: scale(0.95); }
+  .btn-copy svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+  .btn-main { width: 100%; padding: 16px; font-size: 1rem; font-family: var(--font-main); font-weight: 700; border: 2px solid var(--border); border-radius: 12px; background-color: var(--btn-primary); color: var(--btn-primary-text); cursor: pointer; box-shadow: var(--shadow); transition: all 0.1s ease; display: flex; justify-content: center; align-items: center; gap: 8px; }
+  .btn-main:active { transform: translate(4px, 4px); box-shadow: var(--shadow-active); }
+  .btn-main:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: var(--shadow); }
+  .btn-main svg { width: 20px; height: 20px; fill: currentColor; }
+
+  .spinner { width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: var(--btn-primary-text); animation: spin 0.8s linear infinite; }
+  [data-theme="dark"] .spinner { border-color: rgba(0,0,0,0.3); border-top-color: var(--btn-primary-text); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status-text { font-family: var(--font-mono); font-size: 0.75rem; text-align: center; margin-top: -8px; min-height: 16px; word-break: break-word; line-height: 1.4; }
+</style>
+</head>
+<body>
+
+  <div class="overlay" id="overlay"></div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">MENU UTAMA</span>
+      <button class="icon-btn" id="closeSidebar"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <a href="https://vortexx.biz.id" target="_blank" rel="noopener noreferrer" class="sidebar-link">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      Website Utama
+    </a>
+    <a href="https://whatsapp.com/channel/0029Vb65oya2Jl8IkD5zyM2a" target="_blank" rel="noopener noreferrer" class="sidebar-link">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      Saluran WhatsApp
+    </a>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-area">
+      <div class="logo-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></div>
+      <span class="logo-text">Vortex Uploader</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="themeToggle"><svg id="icon-sun" viewBox="0 0 24 24" style="display:none;"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg><svg id="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg></button>
+      <button class="icon-btn" id="openSidebar"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main>
+    <div>
+      <h1 class="stagger-title" id="mainTitle">Upload Gambar & MP3</h1>
+      <p class="label-hint" style="margin-top: 4px;">Ubah file menjadi URL (Maks 100MB)</p>
+    </div>
+
+    <div class="form-group">
+      <div class="label-row"><label>PILIH FILE</label><span class="label-hint">Wajib</span></div>
+      <div class="upload-box" id="uploadBox">
+        <!-- Input dibatasi hanya untuk Gambar dan Audio -->
+        <input type="file" id="fileInput" accept="image/*, audio/mpeg, audio/mp3" style="display: none;">
+        <svg id="iconUpload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span id="uploadText">Pilih Gambar atau MP3</span>
+        <div class="file-info" id="fileInfo"><span class="name" id="fileName">-</span><span class="size" id="fileSize">-</span></div>
+      </div>
+    </div>
+
+    <button class="btn-main" id="uploadBtn" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+      Mulai Unggah File
+    </button>
+
+    <div class="status-text" id="statusText"></div>
+
+    <div class="result-box" id="resultBox">
+      <div class="label-row" style="margin-bottom: 4px;"><label style="font-size: 0.9rem;">TAUTAN FILE ANDA</label></div>
+      <div class="result-input-group">
+        <input type="text" id="resultUrl" readonly>
+        <button class="btn-copy" id="copyBtn"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>
+      </div>
+    </div>
+  </main>
+
+<script>
+  // API Endpoint yang kamu berikan
+  const API_URL = 'https://clooud.my.id/uploder/';
+  const MAX_SIZE_MB = 50;
+  
+  let selectedFile = null;
+
+  // DOM Elements
+  const fileInput = document.getElementById('fileInput');
+  const uploadBox = document.getElementById('uploadBox');
+  const uploadText = document.getElementById('uploadText');
+  const iconUpload = document.getElementById('iconUpload');
+  const fileInfo = document.getElementById('fileInfo');
+  const fileName = document.getElementById('fileName');
+  const fileSize = document.getElementById('fileSize');
+  const uploadBtn = document.getElementById('uploadBtn');
+  const statusText = document.getElementById('statusText');
+  const resultBox = document.getElementById('resultBox');
+  const resultUrl = document.getElementById('resultUrl');
+  const copyBtn = document.getElementById('copyBtn');
+
+  // Init App
+  function init() {
+    initTheme();
+    staggerText(document.getElementById('mainTitle'));
+  }
+
+  function staggerText(element) {
+    const text = element.innerText; element.innerHTML = '';
+    text.split(' ').forEach((word, index) => {
+      const span = document.createElement('span');
+      span.innerText = word + ' '; span.className = 'stagger-word';
+      span.style.animationDelay = `${index * 0.1}s`; element.appendChild(span);
+    });
+  }
+
+  // Pilih File dari HP
+  uploadBox.addEventListener('click', () => fileInput.click());
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Validasi Ukuran
+    const fileSizeMB = file.size / (1024 * 1024);
+    if (fileSizeMB > MAX_SIZE_MB) {
+      statusText.innerHTML = `<span style="color: #ff6b6b;">File terlalu besar! Maksimal ${MAX_SIZE_MB}MB.</span>`;
+      resetUpload(); return;
+    }
+
+    // Validasi Tipe File (Hanya Gambar & MP3)
+    if (!file.type.startsWith('image/') && !file.type.startsWith('audio/')) {
+      statusText.innerHTML = `<span style="color: #ff6b6b;">Hanya format Gambar dan MP3 yang didukung!</span>`;
+      resetUpload(); return;
+    }
+
+    selectedFile = file;
+    uploadBox.classList.add('has-file');
+    uploadText.style.display = 'none'; iconUpload.style.display = 'none'; fileInfo.style.display = 'flex';
+    fileName.innerText = file.name; fileSize.innerText = `${fileSizeMB.toFixed(2)} MB`;
+    uploadBtn.disabled = false; statusText.innerHTML = ''; resultBox.classList.remove('show');
+  });
+
+  function resetUpload() {
+    selectedFile = null; fileInput.value = ''; uploadBox.classList.remove('has-file');
+    uploadText.style.display = 'block'; iconUpload.style.display = 'block'; fileInfo.style.display = 'none';
+    uploadBtn.disabled = true;
+  }
+
+  // Proses Upload ke API Clooud
+  uploadBtn.addEventListener('click', async () => {
+    if (!selectedFile) return;
+
+    uploadBtn.disabled = true;
+    uploadBtn.innerHTML = '<div class="spinner"></div> Mengunggah...';
+    resultBox.classList.remove('show');
+    statusText.innerHTML = 'Mengirim file ke server...';
+
+    try {
+      // Siapkan FormData sesuai dokumentasi API (files[])
+      const formData = new FormData();
+      formData.append("files[]", selectedFile);
+
+      // Tembak API
+      const response = await fetch(API_URL, {
+        method: "POST",
+        body: formData
+      });
+
+      const data = await response.json();
+      console.log("Response API:", data); // Untuk debug di console
+
+      // Ekstraksi URL dari response (Menyesuaikan format JSON umum dari API uploader)
+      let finalUrl = '';
+      
+      if (data.files && data.files[0] && data.files[0].url) {
+        finalUrl = data.files[0].url;
+      } else if (data.url) {
+        finalUrl = data.url;
+      } else if (data.data && data.data.url) {
+        finalUrl = data.data.url;
+      } else if (typeof data === 'string' && data.startsWith('http')) {
+        finalUrl = data;
+      }
+
+      // Jika URL ketemu
+      if (finalUrl) {
+        resultUrl.value = finalUrl;
+        resultBox.classList.add('show');
+        statusText.innerHTML = '<span style="color: #10b981;">File berhasil diunggah!</span>';
+      } else {
+        throw new Error('Gagal membaca URL dari respon server');
+      }
+
+    } catch (error) {
+      console.error(error);
+      statusText.innerHTML = '<span style="color: #ff6b6b;">Gagal mengunggah. Server sedang sibuk atau format respon berubah.</span>';
+    } finally {
+      uploadBtn.disabled = false;
+      uploadBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg> Mulai Unggah File';
+    }
+  });
+
+  // Copy URL
+  copyBtn.addEventListener('click', async () => {
+    if (!resultUrl.value) return;
+    try {
+      await navigator.clipboard.writeText(resultUrl.value);
+      const originalHTML = copyBtn.innerHTML;
+      copyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+      setTimeout(() => { copyBtn.innerHTML = originalHTML; }, 2000);
+    } catch (err) {
+      resultUrl.select(); document.execCommand('copy'); alert('URL disalin ke clipboard!');
+    }
+  });
+
+  // --- THEME & MENU ---
+  function initTheme() {
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeIcon(savedTheme);
+  }
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next); updateThemeIcon(next);
+  });
+  function updateThemeIcon(theme) {
+    document.getElementById('icon-sun').style.display = theme === 'dark' ? 'block' : 'none';
+    document.getElementById('icon-moon').style.display = theme === 'dark' ? 'none' : 'block';
+  }
+  function toggleMenu(open) {
+    document.getElementById('sidebar').classList.toggle('open', open);
+    document.getElementById('overlay').classList.toggle('active', open);
+  }
+  document.getElementById('openSidebar').addEventListener('click', () => toggleMenu(true));
+  document.getElementById('closeSidebar').addEventListener('click', () => toggleMenu(false));
+  document.getElementById('overlay').addEventListener('click', () => toggleMenu(false));
+
+  init();
+</script>
+</body>
+</html>
